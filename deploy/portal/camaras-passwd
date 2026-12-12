@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Update or initialize the admin password for La Florida Cameras Portal."""
+import getpass
+import hashlib
+import json
+import os
+import secrets
+import sys
+from pathlib import Path
+
+CFG_PATH = Path("/etc/camaras-portal/admin.json")
+
+
+def set_password(password: str) -> None:
+    CFG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    salt = secrets.token_bytes(16)
+    n, r, p = 16384, 8, 1
+    pw_hash = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, dklen=32)
+    session_secret = secrets.token_hex(32)
+    payload = {
+        "salt_hex": salt.hex(),
+        "hash_hex": pw_hash.hex(),
+        "session_secret_hex": session_secret,
+        "scrypt_n": n,
+        "scrypt_r": r,
+        "scrypt_p": p,
+    }
+    tmp = CFG_PATH.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, CFG_PATH)
+
+
+def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "--stdin":
+        pw = sys.stdin.readline().rstrip("\r\n")
+        if not pw:
+            sys.exit("Password vacio")
+        set_password(pw)
+        print("Contraseña de admin actualizada en", CFG_PATH)
+        return
+    pw1 = getpass.getpass("Nueva contraseña de admin del portal: ")
+    pw2 = getpass.getpass("Confirmar contraseña: ")
+    if not pw1 or pw1 != pw2:
+        sys.exit("Error: las contraseñas no coinciden o están vacías.")
+    set_password(pw1)
+    print("Contraseña de admin actualizada correctamente (las sesiones previas fueron cerradas).")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,64 @@
+# MediaMTX v1.22.1 - Camaras La Florida (Plantilla sin credenciales)
+# 1 sesion RTSP estable por camara Tapo + copia directa H.264 (0% transcode)
+logLevel: info
+logDestinations: [stdout]
+
+readTimeout: 25s
+writeTimeout: 25s
+
+api: true
+apiAddress: 127.0.0.1:9997
+
+playback: false
+rtmp: false
+webrtc: false
+srt: false
+moq: false
+
+# RTSP solo en localhost para el loopback de remux ffmpeg (sin exposicion externa)
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: 127.0.0.1:8554
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsVariant: fmp4
+hlsAlwaysRemux: false
+hlsSegmentCount: 5
+hlsSegmentDuration: 7s
+hlsDirectory: /dev/shm/mediamtx-hls
+hlsMuxerCloseAfter: 60s
+
+pathDefaults:
+  rtspTransport: tcp
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 15m
+  recordDeleteAfter: 7d
+
+paths:
+  # Fuentes internas privadas (reemplazar USUARIO, CLAVE e IP reales)
+  cam1_raw:
+    source: "rtsp://USUARIO:CLAVE@192.168.1.50:554/stream1"
+    sourceOnDemand: false
+    runOnAvailable: "ffmpeg -hide_banner -loglevel warning -nostdin -rtsp_transport tcp -timeout 20000000 -probesize 5000000 -analyzeduration 10000000 -use_wallclock_as_timestamps 1 -fflags +genpts+discardcorrupt -i rtsp://127.0.0.1:8554/cam1_raw -map 0:v:0 -c:v copy -an -f rtsp -rtsp_transport tcp -pkt_size 1316 rtsp://127.0.0.1:8554/cam1"
+    runOnAvailableRestart: true
+    record: false
+
+  cam2_raw:
+    source: "rtsp://USUARIO:CLAVE@192.168.1.51:554/stream1"
+    sourceOnDemand: false
+    runOnAvailable: "ffmpeg -hide_banner -loglevel warning -nostdin -rtsp_transport tcp -timeout 20000000 -probesize 5000000 -analyzeduration 10000000 -use_wallclock_as_timestamps 1 -fflags +genpts+discardcorrupt -i rtsp://127.0.0.1:8554/cam2_raw -map 0:v:0 -c:v copy -an -f rtsp -rtsp_transport tcp -pkt_size 1316 rtsp://127.0.0.1:8554/cam2"
+    runOnAvailableRestart: true
+    record: false
+
+  # Streams limpios H.264 puro (grabacion continua fMP4 + HLS bajo demanda)
+  cam1:
+    source: "publisher"
+    record: true
+    recordPath: /media/seguridad/videos/mediamtx/%path/%Y-%m-%d/%H-%M-%S
+
+  cam2:
+    source: "publisher"
+    record: true
+    recordPath: /media/seguridad/videos/mediamtx/%path/%Y-%m-%d/%H-%M-%S

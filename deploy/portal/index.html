@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cámaras La Florida</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button, select, input {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+    }
+    button {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active {
+      background: #0369a1;
+      border-color: var(--accent);
+    }
+    button.danger {
+      background: #7f1d1d;
+      border-color: var(--danger);
+    }
+    button.danger:hover { background: #991b1b; }
+    .pill {
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 4px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+    main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 6px 0 12px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .cam-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .cam-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .cam-title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .status-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #14532d;
+      color: #86efac;
+      font-weight: 600;
+    }
+    .status-badge.offline { background: #7f1d1d; color: #fecaca; }
+    .status-badge.loading { background: #78350f; color: #fde68a; }
+    .video-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+      object-fit: contain;
+    }
+    .cam-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .cam-actions button { padding: 4px 9px; font-size: 0.82rem; }
+    .recordings-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .rec-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .rec-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .rec-layout { grid-template-columns: 1fr; }
+    }
+    .player-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .player-meta {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .clip-list {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .clip-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .clip-item:hover { border-color: var(--accent); }
+    .clip-item.selected { border-color: var(--accent); background: #0c2640; }
+    .clip-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .clip-name { font-weight: 600; font-size: 0.92rem; }
+    .clip-sub { font-size: 0.78rem; color: var(--muted); }
+    .clip-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .clip-btns a, .clip-btns button {
+      text-decoration: none;
+      font-size: 0.78rem;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .clip-btns a:hover { border-color: var(--accent); }
+    .empty { color: var(--muted); padding: 18px; text-align: center; font-size: 0.92rem; }
+    dialog {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 360px;
+      width: 92%;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    .modal-form { display: flex; flex-direction: column; gap: 12px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .err-msg { color: #fca5a5; font-size: 0.85rem; min-height: 1.1em; }
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Cámaras La Florida</span>
+    </div>
+    <div class="controls">
+      <span id="diskPill" class="pill">Disco: --</span>
+      <button id="adminBtn">🔒 Admin</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-title">
+      <h2>Vista en vivo</h2>
+      <span class="pill">Sin recodificación · Copia directa H.264</span>
+    </div>
+    <section id="liveGrid" class="live-grid"></section>
+
+    <section class="recordings-panel">
+      <div class="section-title">
+        <h2>Grabaciones guardadas</h2>
+        <div class="rec-toolbar">
+          <select id="recCamSelect" aria-label="Seleccionar cámara">
+            <option value="cam1">Cámara 1</option>
+            <option value="cam2">Cámara 2</option>
+          </select>
+          <select id="recDateSelect" aria-label="Seleccionar fecha"></select>
+          <button id="refreshRecBtn">Actualizar</button>
+          <button id="deleteDayBtn" class="danger admin-only">🗑️ Borrar día</button>
+        </div>
+      </div>
+
+      <div class="rec-layout">
+        <div class="player-box">
+          <div class="video-wrap">
+            <video id="recPlayer" controls playsinline preload="metadata"></video>
+          </div>
+          <div class="player-meta">
+            <span id="recCurrentLabel">Selecciona un clip de la lista para reproducirlo.</span>
+            <a id="recDownloadLink" style="display:none; color:var(--accent);" download>Descargar MP4</a>
+          </div>
+        </div>
+        <div id="clipList" class="clip-list">
+          <div class="empty">Cargando grabaciones...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="adminDialog">
+    <form id="adminForm" class="modal-form">
+      <h3 style="margin:0;">Acceso de Administrador</h3>
+      <p style="margin:0; font-size:0.88rem; color:var(--muted);">
+        Solo el administrador puede eliminar grabaciones.
+      </p>
+      <input id="adminPassword" type="password" placeholder="Contraseña de administrador" autocomplete="current-password" required />
+      <div id="adminError" class="err-msg"></div>
+      <div class="modal-actions">
+        <button type="button" id="cancelAdminBtn">Cancelar</button>
+        <button type="submit" class="active">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/hls.min.js"></script>
+  <script>
+    const state = {
+      cameras: [],
+      hlsInstances: new Map(),
+      isAdmin: false,
+      selectedClip: null,
+    };
+
+    const liveGrid = document.getElementById("liveGrid");
+    const diskPill = document.getElementById("diskPill");
+    const adminBtn = document.getElementById("adminBtn");
+    const adminDialog = document.getElementById("adminDialog");
+    const adminForm = document.getElementById("adminForm");
+    const adminPassword = document.getElementById("adminPassword");
+    const adminError = document.getElementById("adminError");
+    const recCamSelect = document.getElementById("recCamSelect");
+    const recDateSelect = document.getElementById("recDateSelect");
+    const clipList = document.getElementById("clipList");
+    const recPlayer = document.getElementById("recPlayer");
+    const recCurrentLabel = document.getElementById("recCurrentLabel");
+    const recDownloadLink = document.getElementById("recDownloadLink");
+    const deleteDayBtn = document.getElementById("deleteDayBtn");
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let idx = 0, val = bytes;
+      while (val >= 1024 && idx < units.length - 1) { val /= 1024; idx++; }
+      return `${val.toFixed(idx >= 2 ? 1 : 0)} ${units[idx]}`;
+    }
+
+    function formatClipTime(name) {
+      const m = name.match(/(\d{2})-(\d{2})-(\d{2})/);
+      return m ? `${m[1]}:${m[2]}:${m[3]}` : name;
+    }
+
+    function setAdminUI(auth) {
+      state.isAdmin = auth;
+      document.body.classList.toggle("is-admin", auth);
+      adminBtn.textContent = auth ? "🔓 Admin (Salir)" : "🔒 Admin";
+      adminBtn.classList.toggle("active", auth);
+    }
+
+    async function checkAdmin() {
+      try {
+        const res = await fetch("/api/admin/me");
+        const data = await res.json();
+        setAdminUI(Boolean(data.authenticated));
+      } catch {
+        setAdminUI(false);
+      }
+    }
+
+    function attachStream(videoEl, badgeEl, url) {
+      const prev = state.hlsInstances.get(videoEl.id);
+      if (prev) {
+        if (typeof prev.destroy === "function") prev.destroy();
+        state.hlsInstances.delete(videoEl.id);
+      }
+
+      badgeEl.className = "status-badge loading";
+      badgeEl.textContent = "CONECTANDO";
+
+      const isAppleSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+      const canNativeHls = Boolean(videoEl.canPlayType("application/vnd.apple.mpegurl"));
+
+      if (isAppleSafari && canNativeHls) {
+        const token = {};
+        state.hlsInstances.set(videoEl.id, token);
+        videoEl.src = url;
+        videoEl.onloadedmetadata = () => {
+          if (state.hlsInstances.get(videoEl.id) !== token) return;
+          badgeEl.className = "status-badge";
+          badgeEl.textContent = "EN VIVO";
+          videoEl.play().catch(() => {});
+        };
+        videoEl.onplaying = () => {
+          if (state.hlsInstances.get(videoEl.id) !== token) return;
+          badgeEl.className = "status-badge";
+          badgeEl.textContent = "EN VIVO";
+        };
+        videoEl.onerror = () => {
+          if (state.hlsInstances.get(videoEl.id) !== token) return;
+          badgeEl.className = "status-badge offline";
+          badgeEl.textContent = "RECONECTANDO";
+          setTimeout(() => {
+            if (state.hlsInstances.get(videoEl.id) === token) {
+              videoEl.src = `${url}?t=${Date.now()}`;
+              videoEl.load();
+            }
+          }, 5000);
+        };
+        videoEl.load();
+      } else if (window.Hls && Hls.isSupported()) {
+        const hls = new Hls({
+          lowLatencyMode: false,
+          liveSyncDurationCount: 3,
+          maxLiveSyncPlaybackRate: 1.5,
+          enableWorker: true,
+          xhrSetup: (xhr) => { xhr.withCredentials = true; },
+        });
+        hls.loadSource(url);
+        hls.attachMedia(videoEl);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          badgeEl.className = "status-badge";
+          badgeEl.textContent = "EN VIVO";
+          videoEl.play().catch(() => {});
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            badgeEl.className = "status-badge offline";
+            badgeEl.textContent = "SIN SEÑAL";
+            setTimeout(() => {
+              if (state.hlsInstances.get(videoEl.id) === hls) {
+                hls.loadSource(url);
+                hls.startLoad();
+              }
+            }, 5000);
+          }
+        });
+        state.hlsInstances.set(videoEl.id, hls);
+      } else if (canNativeHls) {
+        videoEl.src = url;
+        videoEl.addEventListener("loadedmetadata", () => {
+          badgeEl.className = "status-badge";
+          badgeEl.textContent = "EN VIVO";
+          videoEl.play().catch(() => {});
+        }, { once: true });
+      }
+    }
+
+    function renderLiveCards() {
+      liveGrid.innerHTML = "";
+      state.cameras.forEach((cam) => {
+        const card = document.createElement("article");
+        card.className = "cam-card";
+        const streamUrl = cam.hls;
+
+        const header = document.createElement("div");
+        header.className = "cam-header";
+
+        const title = document.createElement("div");
+        title.className = "cam-title";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = cam.label;
+        const badge = document.createElement("span");
+        badge.className = "status-badge loading";
+        badge.textContent = "CONECTANDO";
+        title.append(nameSpan, badge);
+
+        const actions = document.createElement("div");
+        actions.className = "cam-actions";
+        const reloadBtn = document.createElement("button");
+        reloadBtn.textContent = "Recargar";
+        const fsBtn = document.createElement("button");
+        fsBtn.textContent = "Pantalla completa";
+        actions.append(reloadBtn, fsBtn);
+        header.append(title, actions);
+
+        const wrap = document.createElement("div");
+        wrap.className = "video-wrap";
+        const video = document.createElement("video");
+        video.id = `live-${cam.id}`;
+        video.muted = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.controls = true;
+        wrap.appendChild(video);
+
+        card.append(header, wrap);
+        liveGrid.appendChild(card);
+
+        reloadBtn.onclick = () => attachStream(video, badge, streamUrl);
+        fsBtn.onclick = () => {
+          if (video.requestFullscreen) video.requestFullscreen();
+          else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        };
+
+        attachStream(video, badge, streamUrl);
+      });
+    }
+
+    async function loadCameras() {
+      const res = await fetch("/api/cameras");
+      const data = await res.json();
+      state.cameras = data.cameras || [];
+      if (data.disk) {
+        diskPill.textContent = `Disco: ${data.disk.used_gb}/${data.disk.total_gb} GB (${data.disk.used_percent}%)`;
+      }
+      renderLiveCards();
+    }
+
+    async function loadDates() {
+      const cam = recCamSelect.value;
+      const res = await fetch(`/api/recordings/dates?cam=${encodeURIComponent(cam)}`);
+      const data = await res.json();
+      const dates = data.dates || [];
+      recDateSelect.innerHTML = "";
+      if (!dates.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Sin grabaciones aún";
+        recDateSelect.appendChild(opt);
+        clipList.innerHTML = '<div class="empty">Todavía no hay grabaciones guardadas para esta cámara.</div>';
+        return;
+      }
+      dates.forEach((d) => {
+        const opt = document.createElement("option");
+        opt.value = d.date;
+        opt.textContent = `${d.date} (${d.clips} clips · ${formatBytes(d.size_bytes)})`;
+        recDateSelect.appendChild(opt);
+      });
+      await loadClips();
+    }
+
+    async function loadClips() {
+      const cam = recCamSelect.value;
+      const date = recDateSelect.value;
+      if (!date) return;
+      clipList.innerHTML = '<div class="empty">Cargando clips...</div>';
+      const res = await fetch(`/api/recordings?cam=${encodeURIComponent(cam)}&date=${encodeURIComponent(date)}`);
+      const data = await res.json();
+      const clips = data.clips || [];
+      clipList.innerHTML = "";
+      if (!clips.length) {
+        clipList.innerHTML = '<div class="empty">No hay clips en esta fecha.</div>';
+        return;
+      }
+      clips.forEach((clip) => {
+        const row = document.createElement("div");
+        row.className = "clip-item";
+        if (state.selectedClip === clip.url) row.classList.add("selected");
+
+        const info = document.createElement("div");
+        info.className = "clip-info";
+        const nm = document.createElement("span");
+        nm.className = "clip-name";
+        nm.textContent = `▶ ${formatClipTime(clip.name)}`;
+        const sub = document.createElement("span");
+        sub.className = "clip-sub";
+        sub.textContent = `${clip.name} · ${formatBytes(clip.size_bytes)}`;
+        info.append(nm, sub);
+
+        const btns = document.createElement("div");
+        btns.className = "clip-btns";
+        const dl = document.createElement("a");
+        dl.href = clip.url;
+        dl.download = `${cam}_${date}_${clip.name}`;
+        dl.textContent = "⬇";
+        dl.title = "Descargar MP4";
+        dl.onclick = (e) => e.stopPropagation();
+        btns.appendChild(dl);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger admin-only";
+        delBtn.textContent = "🗑️";
+        delBtn.title = "Borrar video (solo admin)";
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          if (!confirm(`¿Borrar ${clip.name} de ${cam} (${date})?`)) return;
+          await deleteRecording(cam, date, clip.name);
+        };
+        btns.appendChild(delBtn);
+
+        row.append(info, btns);
+        row.onclick = () => playClip(clip, cam, date, row);
+        clipList.appendChild(row);
+      });
+    }
+
+    function playClip(clip, cam, date, rowEl) {
+      state.selectedClip = clip.url;
+      document.querySelectorAll(".clip-item.selected").forEach((el) => el.classList.remove("selected"));
+      rowEl.classList.add("selected");
+      recPlayer.src = clip.url;
+      recPlayer.play().catch(() => {});
+      recCurrentLabel.textContent = `${cam.toUpperCase()} · ${date} · ${formatClipTime(clip.name)} (${formatBytes(clip.size_bytes)})`;
+      recDownloadLink.href = clip.url;
+      recDownloadLink.download = `${cam}_${date}_${clip.name}`;
+      recDownloadLink.style.display = "inline";
+    }
+
+    async function deleteRecording(cam, date, file = null) {
+      const payload = file ? { cam, date, file } : { cam, date };
+      const res = await fetch("/api/admin/recording", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "camaras-portal",
+        },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) {
+        alert("Sesión de administrador vencida. Inicia sesión de nuevo.");
+        setAdminUI(false);
+        return;
+      }
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || "Error al borrar la grabación.");
+        return;
+      }
+      if (!file || (state.selectedClip && state.selectedClip.endsWith("/" + file))) {
+        recPlayer.removeAttribute("src");
+        recPlayer.load();
+        recCurrentLabel.textContent = "Grabación eliminada.";
+        recDownloadLink.style.display = "none";
+      }
+      await loadDates();
+      const camRes = await fetch("/api/cameras");
+      const camData = await camRes.json();
+      if (camData.disk) {
+        diskPill.textContent = `Disco: ${camData.disk.used_gb}/${camData.disk.total_gb} GB (${camData.disk.used_percent}%)`;
+      }
+    }
+
+    adminBtn.onclick = async () => {
+      if (state.isAdmin) {
+        await fetch("/api/admin/logout", {
+          method: "POST",
+          headers: { "X-Requested-With": "camaras-portal" },
+        });
+        setAdminUI(false);
+        return;
+      }
+      adminError.textContent = "";
+      adminPassword.value = "";
+      adminDialog.showModal();
+      adminPassword.focus();
+    };
+
+    document.getElementById("cancelAdminBtn").onclick = () => adminDialog.close();
+
+    adminForm.onsubmit = async (e) => {
+      e.preventDefault();
+      adminError.textContent = "";
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "camaras-portal",
+        },
+        body: JSON.stringify({ password: adminPassword.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        adminError.textContent = data.error || "No se pudo iniciar sesión.";
+        return;
+      }
+      setAdminUI(true);
+      adminDialog.close();
+    };
+
+    deleteDayBtn.onclick = async () => {
+      const cam = recCamSelect.value;
+      const date = recDateSelect.value;
+      if (!date) return;
+      if (!confirm(`¿Seguro que deseas borrar TODAS las grabaciones de ${cam} del día ${date}?`)) return;
+      await deleteRecording(cam, date, null);
+    };
+
+    recCamSelect.onchange = loadDates;
+    recDateSelect.onchange = loadClips;
+    document.getElementById("refreshRecBtn").onclick = loadDates;
+
+    (async () => {
+      await checkAdmin();
+      await loadCameras();
+      await loadDates();
+    })();
+  </script>
+</body>
+</html>

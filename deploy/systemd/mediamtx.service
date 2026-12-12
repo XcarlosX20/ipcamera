@@ -1,0 +1,18 @@
+[Unit]
+Description=MediaMTX RTSP/HLS Passthrough & Recorder (La Florida)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mediamtx
+Group=mediamtx
+UMask=0022
+ExecStartPre=/bin/mkdir -p /dev/shm/mediamtx-hls
+ExecStart=/opt/mediamtx/mediamtx /opt/mediamtx/mediamtx.yml
+Restart=always
+RestartSec=5
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

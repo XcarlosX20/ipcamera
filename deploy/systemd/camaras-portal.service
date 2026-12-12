@@ -1,0 +1,21 @@
+[Unit]
+Description=La Florida Security Cameras Portal API (Public Read / Admin Delete)
+After=network-online.target mediamtx.service
+Wants=mediamtx.service
+
+[Service]
+Type=simple
+User=mediamtx
+Group=mediamtx
+Environment=PORTAL_BIND_HOST=127.0.0.1
+Environment=PORTAL_BIND_PORT=8766
+Environment=RECORDINGS_ROOT=/media/seguridad/videos/mediamtx
+Environment=ADMIN_CONFIG_PATH=/etc/camaras-portal/admin.json
+ExecStart=/usr/bin/python3 /opt/camaras-portal/portal_api.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
